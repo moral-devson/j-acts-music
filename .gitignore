@@ -1,0 +1,14 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+
+# Raw source folders (live copies are in public/assets and public/audio)
+photos/
+music/
+*.zip
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+*.log
