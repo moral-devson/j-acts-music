@@ -2,6 +2,7 @@
 import { ref, reactive } from "vue";
 import { artistData } from "./data/artistData";
 import { useAudioEngine } from "./composables/useAudioEngine";
+import { sendSiteEmail } from "./utils/sendEmail";
 
 import Navbar from "./components/Navbar.vue";
 import HeroSection from "./components/HeroSection.vue";
@@ -92,20 +93,12 @@ const modalSending = ref(false);
 async function submitModal() {
   modalSending.value = true;
   try {
-    const res = await fetch("/api/send-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        formType: "reservation",
-        item: modal.title,
-        email: modal.email.trim(),
-        message: modal.desc,
-      }),
+    await sendSiteEmail({
+      formType: "reservation",
+      item: modal.title,
+      email: modal.email.trim(),
+      message: modal.desc,
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || "Could not send reservation email.");
-    }
     modal.open = false;
     showToast(modal.successMsg);
   } catch (err) {

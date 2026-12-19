@@ -1,5 +1,6 @@
 <script setup>
 import { reactive, ref } from "vue";
+import { sendSiteEmail } from "../utils/sendEmail";
 
 defineProps({
   bookingEmail: String,
@@ -19,33 +20,17 @@ const newsletterEmail = ref("");
 const sendingBooking = ref(false);
 const sendingNewsletter = ref(false);
 
-async function postEmail(payload) {
-  const res = await fetch("/api/send-email", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) {
-    throw new Error(data.error || "Could not send email. Check your SendGrid server.");
-  }
-  return data;
-}
-
 async function submitBooking() {
   sendingBooking.value = true;
   try {
-    await postEmail({
+    await sendSiteEmail({
       formType: "booking",
       name: booking.name.trim(),
       email: booking.email.trim(),
       inquiryType: booking.type,
       message: booking.message.trim(),
     });
-    emit(
-      "notify",
-      `Sent! Inquiry from ${booking.name.trim()} (${booking.type}) delivered via SendGrid.`
-    );
+    emit("notify", `Sent! Inquiry from ${booking.name.trim()} (${booking.type}) delivered.`);
     booking.name = "";
     booking.email = "";
     booking.message = "";
@@ -59,7 +44,7 @@ async function submitBooking() {
 async function submitNewsletter() {
   sendingNewsletter.value = true;
   try {
-    await postEmail({
+    await sendSiteEmail({
       formType: "newsletter",
       email: newsletterEmail.value.trim(),
     });
