@@ -1,3 +1,7 @@
+# Secrets & environment variables
+.env
+.env.local
+
 # Dependencies & build output
 node_modules/
 dist/

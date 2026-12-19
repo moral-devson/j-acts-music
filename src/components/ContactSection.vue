@@ -16,20 +16,60 @@ const booking = reactive({
 });
 
 const newsletterEmail = ref("");
+const sendingBooking = ref(false);
+const sendingNewsletter = ref(false);
 
-function submitBooking() {
-  emit(
-    "notify",
-    `Inquiry received from ${booking.name.trim()} (${booking.type}). Management will reply shortly.`
-  );
-  booking.name = "";
-  booking.email = "";
-  booking.message = "";
+async function postEmail(payload) {
+  const res = await fetch("/api/send-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || "Could not send email. Check your SendGrid server.");
+  }
+  return data;
 }
 
-function submitNewsletter() {
-  emit("notify", "Welcome to the Inner Circle. Check your inbox for unreleased previews.");
-  newsletterEmail.value = "";
+async function submitBooking() {
+  sendingBooking.value = true;
+  try {
+    await postEmail({
+      formType: "booking",
+      name: booking.name.trim(),
+      email: booking.email.trim(),
+      inquiryType: booking.type,
+      message: booking.message.trim(),
+    });
+    emit(
+      "notify",
+      `Sent! Inquiry from ${booking.name.trim()} (${booking.type}) delivered via SendGrid.`
+    );
+    booking.name = "";
+    booking.email = "";
+    booking.message = "";
+  } catch (err) {
+    emit("notify", err.message);
+  } finally {
+    sendingBooking.value = false;
+  }
+}
+
+async function submitNewsletter() {
+  sendingNewsletter.value = true;
+  try {
+    await postEmail({
+      formType: "newsletter",
+      email: newsletterEmail.value.trim(),
+    });
+    emit("notify", "Subscribed! Welcome to the J-ACTS Inner Circle.");
+    newsletterEmail.value = "";
+  } catch (err) {
+    emit("notify", err.message);
+  } finally {
+    sendingNewsletter.value = false;
+  }
 }
 </script>
 
@@ -89,7 +129,9 @@ function submitNewsletter() {
             ></textarea>
           </div>
 
-          <button type="submit" class="btn-primary btn-full">Send Inquiry</button>
+          <button type="submit" class="btn-primary btn-full" :disabled="sendingBooking">
+            {{ sendingBooking ? "Sending..." : "Send Inquiry" }}
+          </button>
         </form>
       </div>
 
@@ -110,7 +152,9 @@ function submitNewsletter() {
               required
               aria-label="Email address for newsletter"
             />
-            <button type="submit" class="btn-primary">Join List</button>
+            <button type="submit" class="btn-primary" :disabled="sendingNewsletter">
+              {{ sendingNewsletter ? "Joining..." : "Join List" }}
+            </button>
           </form>
 
           <div class="direct-contact">

@@ -1,19 +1,63 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from "vue";
+import { ref, reactive, onMounted, onUnmounted } from "vue";
 
 const props = defineProps({
   tracks: Array,
   audio: Object,
 });
 
+const emit = defineEmits(["buy-track"]);
+
+const SONG_PRICE_KEY = "j_acts_song_prices_v1";
+const customSongPrices = reactive({});
+const editingSongPrices = ref(false);
+
+function getSongPrice(track) {
+  return customSongPrices[track.id] ?? track.price ?? "R25";
+}
+
+function updateSongPrice(trackId, value) {
+  customSongPrices[trackId] = value;
+  try {
+    localStorage.setItem(SONG_PRICE_KEY, JSON.stringify(customSongPrices));
+  } catch {
+    // ignore
+  }
+}
+
+function handleBuyTrack(track) {
+  emit("buy-track", {
+    ...track,
+    price: getSongPrice(track),
+  });
+}
+
 const canvasRef = ref(null);
+const spectrumModes = [
+  { id: "mirror", label: "Mirror EQ" },
+  { id: "wave", label: "Neon Wave" },
+  { id: "pulse", label: "Bass Halo" },
+];
+const spectrumMode = ref("mirror");
 let rafId = null;
 
+function cycleSpectrumMode() {
+  const idx = spectrumModes.findIndex((m) => m.id === spectrumMode.value);
+  spectrumMode.value = spectrumModes[(idx + 1) % spectrumModes.length].id;
+}
+
 onMounted(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SONG_PRICE_KEY) || "{}");
+    Object.assign(customSongPrices, saved);
+  } catch {
+    // ignore
+  }
   const canvas = canvasRef.value;
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
-  const bars = 42;
+  const bars = 48;
+  const peaks = new Array(bars).fill(0);
   let phase = 0;
 
   function draw() {
@@ -24,36 +68,108 @@ onMounted(() => {
 
     const playing = props.audio.isPlaying.value;
     const bpm = props.audio.currentTrack.value?.bpm || 132;
-    const speed = playing ? (bpm / 120) * 0.12 : 0.03;
+    const speed = playing ? (bpm / 120) * 0.11 : 0.025;
     phase += speed;
 
-    const barGap = 4;
-    const barWidth = (w - barGap * (bars - 1)) / bars;
+    const mode = spectrumMode.value;
 
-    for (let i = 0; i < bars; i++) {
-      let value = 0;
-      if (playing) {
-        const wave1 = Math.abs(Math.sin(phase * 1.4 + i * 0.28));
-        const wave2 = Math.abs(Math.cos(phase * 2.1 - i * 0.19));
-        const bassBoost = i < 10 ? 0.28 : i < 24 ? 0.16 : 0.06;
-        value = Math.min(1, 0.18 + wave1 * 0.45 + wave2 * 0.32 + bassBoost * Math.abs(Math.sin(phase * 2.6)));
-      } else {
-        value = 0.07 + Math.abs(Math.sin(phase + i * 0.25)) * 0.1;
+    if (mode === "mirror") {
+      const barGap = 3.5;
+      const barWidth = (w - barGap * (bars - 1)) / bars;
+      const mid = bars / 2;
+
+      for (let i = 0; i < bars; i++) {
+        const distFromCenter = Math.abs(i - mid) / mid;
+        let value = 0;
+        if (playing) {
+          const bassEnv = 1 - distFromCenter * 0.62;
+          const w1 = Math.abs(Math.sin(phase * 1.6 + distFromCenter * 5.2));
+          const w2 = Math.abs(Math.cos(phase * 2.4 - i * 0.22));
+          const kick = Math.pow(Math.abs(Math.sin(phase * 1.9)), 3) * (1 - distFromCenter);
+          value = Math.min(1, (0.14 + w1 * 0.42 + w2 * 0.28 + kick * 0.35) * bassEnv);
+        } else {
+          value = (0.08 + Math.abs(Math.sin(phase + i * 0.2)) * 0.1) * (1 - distFromCenter * 0.4);
+        }
+
+        const barHeight = Math.max(5, value * (h - 22));
+        if (barHeight > peaks[i]) {
+          peaks[i] = barHeight;
+        } else {
+          peaks[i] = Math.max(barHeight, peaks[i] - 0.85);
+        }
+
+        const x = i * (barWidth + barGap);
+        const y = h - barHeight;
+
+        const grad = ctx.createLinearGradient(0, y, 0, h);
+        grad.addColorStop(0, "#fbbf24");
+        grad.addColorStop(0.35, "#00e5a0");
+        grad.addColorStop(0.75, "#38bdf8");
+        grad.addColorStop(1, "rgba(37, 99, 235, 0.25)");
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0, 229, 160, 0.45)";
+        ctx.shadowBlur = playing ? 10 : 3;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, barWidth, barHeight, [4, 4, 0, 0]);
+        ctx.fill();
+
+        // Floating peak-hold cap
+        ctx.fillStyle = "#f4f7fb";
+        ctx.fillRect(x, h - peaks[i] - 4, barWidth, 2.5);
+        ctx.restore();
       }
+    } else if (mode === "wave") {
+      const layers = [
+        { amp: playing ? 34 : 9, freq: 0.022, speedMul: 1.5, color: "#00e5a0", width: 3 },
+        { amp: playing ? 26 : 6, freq: 0.031, speedMul: -1.9, color: "#38bdf8", width: 2.4 },
+        { amp: playing ? 18 : 4, freq: 0.044, speedMul: 2.3, color: "#fbbf24", width: 1.8 },
+      ];
+      const baseY = h * 0.56;
 
-      const barHeight = Math.max(4, value * (h - 14));
-      const x = i * (barWidth + barGap);
-      const y = h - barHeight;
+      layers.forEach((layer, idx) => {
+        ctx.save();
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 4) {
+          const env = Math.sin((x / w) * Math.PI);
+          const y =
+            baseY +
+            Math.sin(x * layer.freq + phase * layer.speedMul + idx) * layer.amp * env +
+            Math.cos(x * layer.freq * 0.5 - phase * 1.2) * (layer.amp * 0.35) * env;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = layer.color;
+        ctx.lineWidth = layer.width;
+        ctx.shadowColor = layer.color;
+        ctx.shadowBlur = playing ? 14 : 5;
+        ctx.stroke();
+        ctx.restore();
+      });
+    } else {
+      // Bass Halo — concentric glowing studio pulse arcs
+      const cx = w / 2;
+      const cy = h + 14;
+      const rings = 6;
+      const colors = ["#00e5a0", "#38bdf8", "#818cf8", "#fbbf24", "#ff2e93", "#00e5a0"];
 
-      const grad = ctx.createLinearGradient(0, y, 0, h);
-      grad.addColorStop(0, "#00c2ff");
-      grad.addColorStop(0.5, "#ff2e93");
-      grad.addColorStop(1, "#ffb800");
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.roundRect(x, y, barWidth, barHeight, [4, 4, 0, 0]);
-      ctx.fill();
+      for (let r = 0; r < rings; r++) {
+        const pulse = playing
+          ? Math.abs(Math.sin(phase * 1.5 - r * 0.55)) * 18
+          : Math.abs(Math.sin(phase - r * 0.4)) * 4;
+        const radius = 26 + r * 18 + pulse;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, Math.PI, 0, false);
+        ctx.strokeStyle = colors[r % colors.length];
+        ctx.lineWidth = playing ? 3 : 2;
+        ctx.globalAlpha = playing ? 0.85 - r * 0.1 : 0.45 - r * 0.05;
+        ctx.shadowColor = colors[r % colors.length];
+        ctx.shadowBlur = playing ? 14 : 4;
+        ctx.stroke();
+        ctx.restore();
+      }
     }
   }
 
@@ -97,6 +213,14 @@ function handleRowClick(idx) {
               class="deck-cover"
             />
             <div class="deck-cover-overlay"></div>
+            <button
+              type="button"
+              class="spectrum-mode-btn"
+              title="Switch spectrum visualizer style"
+              @click="cycleSpectrumMode"
+            >
+              ✦ {{ spectrumModes.find((m) => m.id === spectrumMode)?.label }}
+            </button>
             <canvas
               ref="canvasRef"
               class="visualizer-canvas"
@@ -116,9 +240,16 @@ function handleRowClick(idx) {
                 <h3 class="deck-title">{{ audio.currentTrack.value.title }}</h3>
                 <p class="deck-release">{{ audio.currentTrack.value.release }}</p>
               </div>
-              <span class="preview-badge">
-                {{ audio.currentTrack.value.audioUrl ? "STUDIO MASTER AUDIO" : "STUDIO SYNTH PREVIEW" }}
-              </span>
+              <div class="deck-price-actions">
+                <span class="deck-price-tag">{{ getSongPrice(audio.currentTrack.value) }}</span>
+                <button
+                  type="button"
+                  class="btn-pill deck-buy-btn"
+                  @click="handleBuyTrack(audio.currentTrack.value)"
+                >
+                  Buy Track
+                </button>
+              </div>
             </div>
 
             <div class="progress-wrap">
@@ -181,16 +312,22 @@ function handleRowClick(idx) {
         <!-- Right Tracklist -->
         <div class="tracklist-panel">
           <div class="tracklist-header">
-            <span class="mono-label">CATALOG SELECTION</span>
-            <span class="mono-label">{{ String(tracks.length).padStart(2, "0") }} TRACKS</span>
+            <span class="mono-label">CATALOG · {{ String(tracks.length).padStart(2, "0") }} TRACKS</span>
+            <button
+              type="button"
+              class="btn-pill track-edit-price-btn"
+              :class="{ 'edit-prices-active': editingSongPrices }"
+              @click="editingSongPrices = !editingSongPrices"
+            >
+              {{ editingSongPrices ? "✓ Done" : "✎ Set Song Prices" }}
+            </button>
           </div>
           <div class="tracklist" role="list">
-            <button
+            <div
               v-for="(track, idx) in tracks"
               :key="track.id"
               class="track-row"
               :class="{ active: idx === audio.currentTrackIndex.value }"
-              type="button"
               role="listitem"
               @click="handleRowClick(idx)"
             >
@@ -203,11 +340,26 @@ function handleRowClick(idx) {
                   <span>{{ track.title }}</span>
                   <span v-if="track.explicit" class="explicit-tag">E</span>
                 </div>
-                <div class="track-sub-line">{{ track.release }} · {{ track.bpm }} BPM</div>
+                <div class="track-sub-line">{{ track.release }} · {{ track.duration }}</div>
               </div>
-              <span class="track-genre-pill">{{ track.genre }}</span>
-              <span class="track-dur">{{ track.duration }}</span>
-            </button>
+              <input
+                v-if="editingSongPrices"
+                type="text"
+                class="song-price-input"
+                :value="getSongPrice(track)"
+                aria-label="Edit song price"
+                @click.stop
+                @input="(e) => updateSongPrice(track.id, e.target.value)"
+              />
+              <button
+                v-else
+                type="button"
+                class="song-buy-pill"
+                @click.stop="handleBuyTrack(track)"
+              >
+                {{ getSongPrice(track) }} · Buy
+              </button>
+            </div>
           </div>
         </div>
       </div>

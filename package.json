@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5173 --host 127.0.0.1",
+    "email-server": "node server/send-email.js",
     "build": "vite build",
     "preview": "vite preview --port 4173 --host 127.0.0.1"
   },

@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from "vue";
+import { reactive, ref, onMounted } from "vue";
 
 const props = defineProps({
   merch: Array,
@@ -7,8 +7,44 @@ const props = defineProps({
 
 const emit = defineEmits(["reserve"]);
 
+const STORAGE_KEY = "j_acts_custom_prices_v1";
 const selectedColor = reactive({});
 const selectedSize = reactive({});
+const customPrices = reactive({});
+const editingPrices = ref(false);
+
+onMounted(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    Object.assign(customPrices, saved);
+  } catch {
+    // ignore storage errors
+  }
+});
+
+function getPrice(item) {
+  return customPrices[item.id] ?? item.price;
+}
+
+function updatePrice(itemId, value) {
+  customPrices[itemId] = value;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(customPrices));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function resetPrices() {
+  for (const key of Object.keys(customPrices)) {
+    delete customPrices[key];
+  }
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 function getActiveColorObj(item) {
   const activeName = selectedColor[item.id];
@@ -29,6 +65,7 @@ function getActiveSize(item) {
 function handleReserve(item) {
   emit("reserve", {
     ...item,
+    price: getPrice(item),
     chosenColor: getActiveColor(item),
     chosenSize: getActiveSize(item),
   });
@@ -43,7 +80,25 @@ function handleReserve(item) {
           <span class="section-kicker">05 / J-ACTS ARTS CAPSULE</span>
           <h2 class="section-title">J-ACTS ARTS Streetwear Drop</h2>
         </div>
-        <span class="mono-label">BRIGHT EDITION · LIMITED SMALL BATCH</span>
+
+        <div class="merch-header-controls">
+          <button
+            v-if="editingPrices"
+            type="button"
+            class="btn-pill"
+            @click="resetPrices"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            class="btn-pill"
+            :class="{ 'edit-prices-active': editingPrices }"
+            @click="editingPrices = !editingPrices"
+          >
+            {{ editingPrices ? "✓ Done Editing Prices" : "✎ Set Prices" }}
+          </button>
+        </div>
       </div>
 
       <div class="merch-grid">
@@ -69,7 +124,16 @@ function handleReserve(item) {
               <h3 class="merch-title-creative">
                 {{ item.name }}
               </h3>
-              <span class="merch-price">{{ item.price }}</span>
+              <input
+                v-if="editingPrices"
+                type="text"
+                class="price-edit-input"
+                :value="getPrice(item)"
+                aria-label="Edit price"
+                placeholder="e.g. R850"
+                @input="(e) => updatePrice(item.id, e.target.value)"
+              />
+              <span v-else class="merch-price">{{ getPrice(item) }}</span>
             </div>
             <p class="merch-edition">{{ item.edition }}</p>
 

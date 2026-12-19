@@ -3,7 +3,7 @@ export const artistData = {
   tagline: "REAL HIP-HOP · HEAVY TRAP · SOULFUL VOCALS",
   heroSubcopy:
     "Hard-hitting 808s, fearless rap verses, and unforgettable singing hooks—crafted for the stage, the speakers, and the streets.",
-  bookingEmail: "booking@j-acts.com",
+  bookingEmail: "diketsomokoena95@gmail.com",
   heroImage: "assets/gallery/photo-6.jpeg",
   featuredCover: "assets/gallery/photo-1.jpeg",
   aboutImage: "assets/gallery/photo-8.jpeg",
@@ -64,11 +64,12 @@ export const artistData = {
     { label: "Apple Music", url: "https://music.apple.com" },
     { label: "YouTube", url: "https://youtube.com" },
     { label: "SoundCloud", url: "https://soundcloud.com" },
+    { label: "TikTok @jactsarts", url: "https://www.tiktok.com/@jactsarts" },
   ],
 
   footerSocials: [
     { label: "Instagram", url: "https://instagram.com" },
-    { label: "TikTok", url: "https://tiktok.com" },
+    { label: "TikTok @jactsarts", url: "https://www.tiktok.com/@jactsarts" },
     { label: "Spotify", url: "https://open.spotify.com" },
     { label: "YouTube", url: "https://youtube.com" },
   ],
@@ -90,6 +91,7 @@ export const artistData = {
       duration: "3:45",
       cover: "assets/gallery/photo-6.jpeg",
       audioUrl: "audio/01-win.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -102,6 +104,7 @@ export const artistData = {
       duration: "4:08",
       cover: "assets/gallery/photo-7.jpeg",
       audioUrl: "audio/11-vault-06.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -114,6 +117,7 @@ export const artistData = {
       duration: "3:30",
       cover: "assets/gallery/photo-14.jpeg",
       audioUrl: "audio/09-vault-04.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -126,6 +130,7 @@ export const artistData = {
       duration: "2:50",
       cover: "assets/cover-808.jpg",
       audioUrl: "audio/03-born-ready.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -138,6 +143,7 @@ export const artistData = {
       duration: "2:48",
       cover: "assets/cover-midnight.jpg",
       audioUrl: "audio/04-no-lie.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -150,6 +156,7 @@ export const artistData = {
       duration: "3:15",
       cover: "assets/gallery/photo-1.jpeg",
       audioUrl: "audio/02-2iknw.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -162,6 +169,7 @@ export const artistData = {
       duration: "4:35",
       cover: "assets/gallery/photo-11.jpeg",
       audioUrl: "audio/13-vault-08.mp3",
+      price: "R25",
       explicit: true,
     },
     {
@@ -174,6 +182,7 @@ export const artistData = {
       duration: "3:50",
       cover: "assets/cover-velvet.jpg",
       audioUrl: "audio/14-vault-09.mp3",
+      price: "R25",
       explicit: false,
     },
     {
@@ -186,6 +195,7 @@ export const artistData = {
       duration: "3:02",
       cover: "assets/cover-velvet.jpg",
       audioUrl: "audio/05-tribute-rip.mp3",
+      price: "R25",
       explicit: false,
     },
     {
@@ -198,6 +208,7 @@ export const artistData = {
       duration: "3:05",
       cover: "assets/gallery/photo-8.jpeg",
       audioUrl: "audio/06-vault-01.mp3",
+      price: "R20",
       explicit: true,
     },
     {
@@ -210,6 +221,7 @@ export const artistData = {
       duration: "4:20",
       cover: "assets/gallery/photo-12.jpeg",
       audioUrl: "audio/07-vault-02.mp3",
+      price: "R20",
       explicit: true,
     },
     {
@@ -222,6 +234,7 @@ export const artistData = {
       duration: "2:45",
       cover: "assets/gallery/photo-3.jpeg",
       audioUrl: "audio/08-vault-03.mp3",
+      price: "R20",
       explicit: false,
     },
     {
@@ -234,6 +247,7 @@ export const artistData = {
       duration: "3:55",
       cover: "assets/cover-midnight.jpg",
       audioUrl: "audio/10-vault-05.mp3",
+      price: "R20",
       explicit: false,
     },
     {
@@ -246,6 +260,7 @@ export const artistData = {
       duration: "4:16",
       cover: "assets/cover-808.jpg",
       audioUrl: "audio/12-vault-07.mp3",
+      price: "R20",
       explicit: true,
     },
   ],

@@ -66,6 +66,16 @@ function openShowModal(show) {
   modal.open = true;
 }
 
+function openTrackPurchaseModal(track) {
+  modal.kicker = "DIGITAL TRACK PURCHASE";
+  modal.title = `${track.title} (${track.price})`;
+  modal.desc = `Order the high-quality digital download of "${track.title}" for ${track.price}. Enter your email to receive payment & download delivery details.`;
+  modal.cta = `Buy for ${track.price}`;
+  modal.successMsg = `Purchase request sent for "${track.title}" (${track.price})! Check your inbox shortly.`;
+  modal.email = "";
+  modal.open = true;
+}
+
 function openMerchModal(item) {
   const details = [item.chosenColor, item.chosenSize].filter(Boolean).join(" · ");
   modal.kicker = "LIMITED CAPSULE DROP";
@@ -77,9 +87,32 @@ function openMerchModal(item) {
   modal.open = true;
 }
 
-function submitModal() {
-  modal.open = false;
-  showToast(modal.successMsg);
+const modalSending = ref(false);
+
+async function submitModal() {
+  modalSending.value = true;
+  try {
+    const res = await fetch("/api/send-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        formType: "reservation",
+        item: modal.title,
+        email: modal.email.trim(),
+        message: modal.desc,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || "Could not send reservation email.");
+    }
+    modal.open = false;
+    showToast(modal.successMsg);
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    modalSending.value = false;
+  }
 }
 
 function scrollToMusicAndPlay(trackId) {
@@ -118,7 +151,11 @@ function handleNavListen() {
     <main>
       <HeroSection :artist="artistData" @play-latest="scrollToMusicAndPlay()" />
 
-      <MusicPlayer :tracks="artistData.tracks" :audio="audio" />
+      <MusicPlayer
+        :tracks="artistData.tracks"
+        :audio="audio"
+        @buy-track="openTrackPurchaseModal"
+      />
 
       <ReleasesSection :releases="artistData.releases" @preview="scrollToMusicAndPlay" />
 
@@ -173,7 +210,9 @@ function handleNavListen() {
         <p>{{ modal.desc }}</p>
         <form class="modal-form" @submit.prevent="submitModal">
           <input v-model="modal.email" type="email" placeholder="you@domain.com" required />
-          <button type="submit" class="btn-primary btn-full">{{ modal.cta }}</button>
+          <button type="submit" class="btn-primary btn-full" :disabled="modalSending">
+            {{ modalSending ? "Sending..." : modal.cta }}
+          </button>
         </form>
       </div>
     </div>
